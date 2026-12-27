@@ -73,6 +73,7 @@
     },
     toast,
     openAdd,
+    save() { persist(); }, emit() { emit(); },
     esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); },
     tween(el, from, to, fmt, ms) {
       if (!el) return; fmt = fmt || S.rp; ms = ms || 650;

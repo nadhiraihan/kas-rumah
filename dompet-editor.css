@@ -121,3 +121,4 @@ button.tx:active { background: color-mix(in srgb, var(--ink) 8%, transparent); }
 .d-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
 .d-btn { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 50px; border-radius: var(--r, 14px); background: var(--chip); color: var(--ink); font-weight: 700; font-size: 15px; }
 .d-btn .ic { width: 18px; height: 18px; } .d-btn:active { transform: scale(.98); }
+.d-sync.is-ok::before { background: var(--pos, #3d5a10); } .d-sync.is-gagal::before { background: var(--over, #a3271c); }

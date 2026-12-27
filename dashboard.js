@@ -124,6 +124,7 @@
       const n = cleanName(name), e = catNameErr(n); if (e) return { err: e };
       const w = G.find(g => g.id === wid) || G[0];
       w.cats.push(n); w.bud[n] = Number(budget) || 0; syncCats(G); save(); render();
+      if (Number(budget)) tell({ kind: 'budget', month: S.monthKey, cat: n, amount: Number(budget) });
       return { name: n, wallet: w.name };
     },
   };
@@ -190,7 +191,7 @@
         <nav class="acts" aria-label="Aksi cepat">
           <button data-act="catat"><span>${icon('plus')}</span>Catat</button><button data-act="masuk"><span>${icon('in')}</span>Pemasukan</button>
           <a href="#tagihan"><span>${icon('bill')}</span>Tagihan</a><a href="#analisis"><span>${icon('chart')}</span>Analisis</a></nav>`;
-    return `<header class="top">${window.CAPY ? `<span class="av av-capy" aria-hidden="true">${capy('hati', 'av', 50)}</span>` : '<span class="av" aria-hidden="true">N&amp;H</span>'}<div class="hi"><small>Kas Rumah</small><b>Nadhir &amp; Hilda</b></div>
+    return `<header class="top">${window.CAPY ? (window.KAS_SYNC ? `<button type="button" class="av av-capy" data-settings aria-label="Pengaturan">${capy('hati', 'av', 50)}</button>` : `<span class="av av-capy" aria-hidden="true">${capy('hati', 'av', 50)}</span>`) : '<span class="av" aria-hidden="true">N&amp;H</span>'}<div class="hi"><small>Kas Rumah</small><b>Nadhir &amp; Hilda</b></div>
         ${themeBtn()}${window.BAHASA ? window.BAHASA.button() : V === 'b' ? `<button class="round dark" data-act="catat" aria-label="Catat pengeluaran">${icon('plus')}</button>` : ''}</header>
       ${top}
       <div class="sec"><h2>Dompet${cat('duduk', 'h', 26)}</h2><button class="sec-btn" data-new>${icon('plus')} Tambah</button></div>
@@ -363,6 +364,7 @@
             it.until = prevM(billM);
           }
         }
+        tell({ kind: 'bill', month: billM, name, amount: vals.amount || null });
         saveBills(); closeBill(true); render(); S.toast(isNew ? `${name} ditambah ke ${st.repeat ? 'tagihan tiap bulan' : mLabel(billM)}` : `${name} disimpan`);
       }
     });
@@ -425,7 +427,7 @@
           <p class="d-v ${sp > b ? 'over' : ''}">${sp > b ? 'lebih ' + S.rp(sp - b) + ' dari ' + S.rp(b) : 'sisa ' + S.rp(b - sp) + ' dari ' + S.rp(b)}</p>
           <p class="d-hint">Catatan ini ${Math.round(t.amount / b * 100)}% dari budget sebulan.</p></section>` : ''}
         ${h ? `<section class="d-box d-habit"><p class="d-k">${S.esc(h.label)}</p><p class="d-v">total ${S.rp(h.total)}</p></section>` : ''}
-        <p class="d-sync">${S.app ? 'Tersimpan di HP, belum nyambung ke sheet' : 'Belum nyambung ke sheet (demo)'}</p>
+        <p class="d-sync ${window.KAS_SYNC && KAS_SYNC.on() ? 'is-' + (t.sync || 'kirim') : ''}">${window.KAS_SYNC && KAS_SYNC.on() ? (t.sync === 'ok' ? 'Tersimpan di sheet' : t.sync === 'gagal' ? 'Belum masuk sheet, nanti disamain lagi' : 'Nunggu dikirim ke sheet') : S.app ? 'Tersimpan di HP, belum nyambung ke sheet' : 'Belum nyambung ke sheet (demo)'}</p>
         <div class="d-acts"><button type="button" class="d-btn" data-dedit>${icon('pen')} Ubah</button><button type="button" class="d-btn" data-dagain>${icon('plus')} Catat lagi</button></div>
         <button type="button" class="e-del" data-ddel>Hapus catatan</button>
       </div>`;
@@ -572,7 +574,9 @@
         Object.assign(tg, { name, ic: st.ic, color: st.color, cats: [], bud: {} });
         live.forEach(r => { const w2 = r.to === 'self' ? tg : G.find(x => x.id === r.to); if (!w2) return; w2.cats.push(r.name); w2.bud[r.name] = Number(r.budget) || 0; });
         if (isNew) G.push(tg);
+        const before = { ...S.BUDGET };
         syncCats(G); bumped = tg.id;
+        Object.keys(S.BUDGET).forEach(c => { if (S.BUDGET[c] !== before[c]) tell({ kind: 'budget', month: S.monthKey, cat: c, amount: S.BUDGET[c] }); });
         const nMove = live.filter(r => r.to !== 'self').length;
         save(); closeEditor(true); render(); S.toast((isNew ? `Dompet ${name} dibuat` : `Dompet ${name} disimpan`) + (nMove ? `, ${nMove} kategori dipindah` : '')); bumped = null;
       }
@@ -628,12 +632,35 @@
     if (e.target.closest('#eye')) { hidden = !hidden; render(); document.getElementById('eye').focus(); return; }
     const w = e.target.closest('[data-week]'); if (w) { week = w.dataset.week; render(); document.querySelector(`[data-week="${week}"]`).focus(); return; }
     const b = e.target.closest('[data-bill]'); if (b) { const id = b.dataset.bill; const pm = BS.paid[billM] = BS.paid[billM] || {}; pm[id] = !pm[id]; if (!pm[id]) delete pm[id];
-      saveBills(); render(); const nb = document.querySelector(`[data-bill="${id}"]`); nb && nb.focus(); const it = billsOf(billM).find(x => x.id === id); S.toast(it && it.paid ? `${it.name} ditandai lunas` : `${it ? it.name : 'Tagihan'} balik ke belum lunas`); return; }
+      saveBills(); render(); const nb = document.querySelector(`[data-bill="${id}"]`); nb && nb.focus(); const it = billsOf(billM).find(x => x.id === id);
+      it && tell({ kind: 'bill', month: billM, name: it.name, paid: it.paid }); S.toast(it && it.paid ? `${it.name} ditandai lunas` : `${it ? it.name : 'Tagihan'} balik ke belum lunas`); return; }
     if (e.target.closest('[data-badd]')) { openBillEditor(null); return; }
     const be = e.target.closest('[data-bedit]'); if (be) { openBillEditor(billsOf(billM).find(x => x.id === be.dataset.bedit)); return; }
     const mo = e.target.closest('[data-mon]'); if (mo && !mo.disabled) { const i = MONTHS.indexOf(billM) + Number(mo.dataset.mon); if (MONTHS[i]) { billM = MONTHS[i]; render(); const nb = document.querySelector(`[data-mon="${mo.dataset.mon}"]`); nb && !nb.disabled ? nb.focus() : document.querySelector('.mon b').focus && null; } return; }
   });
   document.addEventListener('input', e => { if (e.target.id === 'q') { q = e.target.value; rerenderList(); } });
   S.mount(render);
-  window.DASH = { get GROUPS() { return G; }, PAL, KEY, render };
+  /* ---------- sambungan sheet (sync.js) ---------- */
+  function tell(detail) { window.dispatchEvent(new CustomEvent('kas:ubah', { detail })); }
+  /* data budget & tagihan dari sheet → app. Balikin yang di app ada tapi di sheet kosong (biar dikirim ke sheet). */
+  function applySheet(d) {
+    const push = [];
+    G.forEach(g => g.cats.forEach(c => {
+      const v = d.bud ? d.bud[c] : undefined;
+      if (v != null) g.bud[c] = v; else if (v === null && g.bud[c] > 0) push.push({ kind: 'budget', month: d.month, cat: c, amount: g.bud[c] });
+    }));
+    syncCats(G); save();
+    (d.bills || []).forEach(sb => {
+      let it = BS.items.find(x => x.name.toLowerCase() === sb.name.toLowerCase());
+      if (!it) { let id = slug(sb.name); while (BS.items.some(x => x.id === id)) id += '-2'; it = { id, name: sb.name, amount: sb.amount, due: null, repeat: true, from: d.month, until: null }; BS.items.push(it); }
+      else if (it.repeat && it.from > d.month) it.from = d.month;
+      const pm = BS.paid[d.month] = BS.paid[d.month] || {}; if (sb.paid) pm[it.id] = true; else delete pm[it.id];
+      const cur = billsOf(d.month).find(x => x.id === it.id);
+      if (sb.amount != null && cur && cur.amount !== sb.amount) { const om = BS.over[d.month] = BS.over[d.month] || {}; om[it.id] = { ...(om[it.id] || {}), amount: sb.amount }; }
+      else if (sb.amount == null && cur && cur.amount) push.push({ kind: 'bill', month: d.month, name: it.name, amount: cur.amount });
+    });
+    saveBills(); render();
+    return push;
+  }
+  window.DASH = { get GROUPS() { return G; }, PAL, KEY, render, applySheet };
 })();

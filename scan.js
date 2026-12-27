@@ -84,8 +84,9 @@
       img.src = u;
     });
   }
+  const viaSheet = () => !!(window.KAS_SYNC && KAS_SYNC.on() && KAS_SYNC.cfg && KAS_SYNC.cfg.gemini);
   async function readReceipt(file) {
-    const key = getKey(); if (!key) throw err('kunci');
+    const key = getKey(); if (!key && !viaSheet()) throw err('kunci');
     const data = await shrink(file);
     const prompt = `Kamu membaca foto nota/struk belanja dari Indonesia. Balas HANYA JSON tanpa teks lain, bentuknya:
 {"is_receipt": true/false, "store": "nama toko", "date": "YYYY-MM-DD atau kosong", "total": angka, "discount": angka, "items": [{"name": "nama barang yang gampang dibaca", "price": angka, "category": "salah satu kategori"}]}
@@ -93,13 +94,21 @@ Aturan: semua angka dalam rupiah bulat tanpa titik/koma. price = harga total bar
 Tulis nama barang rapi (contoh "MINYAK GRG BIMOLI 2L" jadi "Minyak goreng Bimoli 2 L"). Jangan masukin baris subtotal, pajak, tunai, kembalian sebagai barang.
 category pilih yang paling cocok dari: ${S.CATS.join(', ')}. Kalau ragu pakai "Lain-Lain".
 Kalau foto ini bukan nota atau nggak kebaca, isi is_receipt false.`;
-    const body = { contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: 'image/jpeg', data } }] }], generationConfig: { responseMimeType: 'application/json', temperature: 0 } };
-    let model = ''; try { model = localStorage.getItem(GM) || ''; } catch (e) {}
-    if (!model) model = await pickModel(key);
-    let j;
-    try { j = await call(model + ':generateContent', key, body); }
-    catch (e) { if (e.kind !== 'model') throw e; model = await pickModel(key); j = await call(model + ':generateContent', key, body); }
-    const txt = ((((j.candidates || [])[0] || {}).content || {}).parts || []).map(p => p.text || '').join('').replace(/^```(?:json)?|```$/g, '').trim();
+    let txt = '';
+    if (viaSheet()) { /* kunci Gemini ada di Apps Script sheet */
+      try { txt = await KAS_SYNC.scan(data, prompt); }
+      catch (e) { if (!(e.kind === 'gemini' && key)) throw err(e.kind === 'gemini' ? 'kunci' : MSG[e.kind] ? e.kind : 'server'); }
+    }
+    if (!txt) {
+      const body = { contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: 'image/jpeg', data } }] }], generationConfig: { responseMimeType: 'application/json', temperature: 0 } };
+      let model = ''; try { model = localStorage.getItem(GM) || ''; } catch (e) {}
+      if (!model) model = await pickModel(key);
+      let j;
+      try { j = await call(model + ':generateContent', key, body); }
+      catch (e) { if (e.kind !== 'model') throw e; model = await pickModel(key); j = await call(model + ':generateContent', key, body); }
+      txt = ((((j.candidates || [])[0] || {}).content || {}).parts || []).map(p => p.text || '').join('');
+    }
+    txt = txt.replace(/^```(?:json)?|```$/g, '').trim();
     let o; try { o = JSON.parse(txt); } catch (e) { throw err('baca'); }
     const int = v => Math.max(0, Math.round(Number(String(v).replace(/[^\d.-]/g, '')) || 0));
     const items = (Array.isArray(o.items) ? o.items : []).map(it => ({ name: String(it.name || '').trim().slice(0, 60), price: int(it.price), cat: S.CATS.includes(it.category) ? it.category : 'Lain-Lain' })).filter(it => it.name && it.price);
@@ -157,7 +166,7 @@ Kalau foto ini bukan nota atau nggak kebaca, isi is_receipt false.`;
     wrap.addEventListener('focusout', onBlur);
     wrap.addEventListener('keydown', onKey);
     document.addEventListener('keydown', onEsc, true);
-    LIVE && !getKey() ? stepKunci() : stepAmbil();
+    opts.key ? stepKunci() : LIVE && !getKey() && !viaSheet() ? stepKunci() : stepAmbil();
     requestAnimationFrame(() => wrap.classList.add('on'));
   }
   function close() {
@@ -183,7 +192,7 @@ Kalau foto ini bukan nota atau nggak kebaca, isi is_receipt false.`;
         <p>Taruh nota di meja, foto dari atas. Semua tepi masuk, di tempat yang terang.</p></div>
       <label class="s-save sc-btn">${ic('cam')} Buka kamera<input class="sr-only" type="file" accept="image/*" capture="environment" data-file></label>
       <label class="sc-btn2">${ic('img')} Pilih dari galeri<input class="sr-only" type="file" accept="image/*" data-file></label>
-      ${LIVE ? `<div class="sc-demo"><p>Dibaca pakai Gemini</p><button type="button" class="sc-chip" data-gkey>Kunci Gemini</button></div>`
+      ${LIVE ? `<div class="sc-demo"><p>${viaSheet() ? 'Dibaca pakai Gemini lewat sheet' : 'Dibaca pakai Gemini'}</p>${viaSheet() ? '' : '<button type="button" class="sc-chip" data-gkey>Kunci Gemini</button>'}</div>`
         : `<div class="sc-demo"><p>Coba tanpa foto (demo):</p><div><button type="button" class="sc-chip" data-demo="ok">Nota contoh</button><button type="button" class="sc-chip" data-demo="buram">Nota buram</button></div></div>`}`);
   }
 

@@ -97,7 +97,7 @@ Kalau foto ini bukan nota atau nggak kebaca, isi is_receipt false.`;
     let txt = '';
     if (viaSheet()) { /* kunci Gemini ada di Apps Script sheet */
       try { txt = await KAS_SYNC.scan(data, prompt); }
-      catch (e) { if (!(e.kind === 'gemini' && key)) throw err(e.kind === 'gemini' ? 'kunci' : MSG[e.kind] ? e.kind : 'server'); }
+      catch (e) { if (!(e.kind === 'gemini' && key)) throw err(e.kind === 'gemini' ? 'kunci' : MSG[e.kind] ? e.kind : 'server', e.message); }
     }
     if (!txt) {
       const body = { contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: 'image/jpeg', data } }] }], generationConfig: { responseMimeType: 'application/json', temperature: 0 } };
@@ -210,7 +210,7 @@ Kalau foto ini bukan nota atau nggak kebaca, isi is_receipt false.`;
       const slow = () => { if (!wrap || run !== st.run) return; if (i < li.length - 1) { li[i].classList.add('done'); i++; timer = setTimeout(slow, 1400); } };
       timer = setTimeout(slow, 900);
       readReceipt(st.file).then(d => { if (!wrap || run !== st.run) return; clearTimeout(timer); li.forEach(x => x.classList.add('done')); st.data = d; st.cat = topCat(); setTimeout(() => wrap && run === st.run && stepCek(), 350); })
-        .catch(x => { if (!wrap || run !== st.run) return; clearTimeout(timer); stepGagal(x.kind || 'server'); });
+        .catch(x => { if (!wrap || run !== st.run) return; clearTimeout(timer); stepGagal(x.kind || 'server', x.message); });
       return;
     }
     const tick = () => {
@@ -223,11 +223,13 @@ Kalau foto ini bukan nota atau nggak kebaca, isi is_receipt false.`;
   }
 
   /* 3a. gagal */
-  function stepGagal(kind) {
+  function stepGagal(kind, detail) {
     const m = MSG[kind];
+    const why = detail && detail !== kind && /server|model|kunci|gemini/.test(kind) ? String(detail).replace(/\s+/g, ' ').slice(0, 220) : ''; /* alasan asli dari Google, buat di-screenshot */
     paint(`${head('Scan nota')}
       <div class="sc-fail">${kcat('huft', 96)}<h3>${m ? m[0] : 'Notanya belum kebaca'}</h3>
-        <p>${m ? m[1] : 'Fotonya kemungkinan buram, gelap, atau notanya kelipat. Coba foto ulang di tempat terang, atau isi manual aja.'}</p></div>
+        <p>${m ? m[1] : 'Fotonya kemungkinan buram, gelap, atau notanya kelipat. Coba foto ulang di tempat terang, atau isi manual aja.'}</p>
+        ${why ? `<p class="sc-why">Detail: ${S.esc(why)}</p>` : ''}</div>
       ${kind === 'kunci' ? `<button type="button" class="s-save sc-btn" data-gkey>Ganti kunci Gemini</button>` : `<button type="button" class="s-save sc-btn" data-go="ambil">${ic('cam')} Foto ulang</button>`}
       <button type="button" class="sc-btn2" data-manual>Isi manual</button>`, '.sc-btn');
   }

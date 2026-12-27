@@ -101,3 +101,4 @@
 .sc-key a { color: var(--ink); font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
 .sc-key-capy { position: absolute; top: -18px; right: 10px; width: 80px; }
 .sc-demo .sc-chip { flex: none; }
+.sc-why { margin: 10px auto 0 !important; max-width: 320px; padding: 8px 10px; border-radius: 10px; background: var(--chip); font-size: 12px !important; line-height: 1.4; color: var(--muted); word-break: break-word; text-align: left; }

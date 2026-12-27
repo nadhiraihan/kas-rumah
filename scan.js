@@ -46,10 +46,107 @@
 
   let wrap = null, lastFocus = null, timer = null, st = null;
 
+  /* ---------- Gemini (app asli). Kunci cuma disimpan di HP ini (localStorage), nggak ikut ke kode yang online. ---------- */
+  const LIVE = !!window.KAS_APP;
+  const GK = 'kas-gemini:kunci', GM = 'kas-gemini:model', API = 'https://generativelanguage.googleapis.com/v1beta/';
+  const getKey = () => { try { return localStorage.getItem(GK) || ''; } catch (e) { return ''; } };
+  const err = (kind, msg) => Object.assign(new Error(msg || kind), { kind });
+  async function call(url, key, body) {
+    let r;
+    try { r = await fetch(API + url, { method: body ? 'POST' : 'GET', headers: { 'x-goog-api-key': key, ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined }); }
+    catch (e) { throw err('jaringan'); }
+    if (r.ok) return r.json();
+    let j = {}; try { j = await r.json(); } catch (e) {}
+    const m = JSON.stringify(j);
+    if (r.status === 429 || /RESOURCE_EXHAUSTED|quota/i.test(m)) throw err('jatah');
+    if (r.status === 400 && /API_KEY|api key/i.test(m) || r.status === 401 || r.status === 403) throw err('kunci');
+    if (r.status === 404) throw err('model');
+    throw err('server', m.slice(0, 200));
+  }
+  /* pilih model Flash terbaru yang bisa baca gambar (nama model Gemini sering ganti, jadi dicari, bukan ditulis mati) */
+  async function pickModel(key) {
+    const j = await call('models?pageSize=200', key);
+    const ok = (j.models || []).filter(m => (m.supportedGenerationMethods || []).includes('generateContent') && /flash/.test(m.name) && !/image|tts|audio|live|embed|thinking|exp/.test(m.name));
+    const ver = n => (n.match(/(\d+(?:\.\d+)?)/) || [0, 0])[1] * 1;
+    ok.sort((a, b) => (/preview/.test(a.name) - /preview/.test(b.name)) || (/lite/.test(a.name) - /lite/.test(b.name)) || ver(b.name) - ver(a.name));
+    if (!ok.length) throw err('model');
+    try { localStorage.setItem(GM, ok[0].name); } catch (e) {}
+    return ok[0].name;
+  }
+  /* foto dikecilin dulu (sisi terpanjang 1600 px, JPEG) biar cepat & hemat */
+  function shrink(file) {
+    return new Promise((res, rej) => {
+      const img = new Image(), u = URL.createObjectURL(file);
+      img.onload = () => { const k = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+        c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(u); res(c.toDataURL('image/jpeg', .85).split(',')[1]); };
+      img.onerror = () => { URL.revokeObjectURL(u); rej(err('foto')); };
+      img.src = u;
+    });
+  }
+  async function readReceipt(file) {
+    const key = getKey(); if (!key) throw err('kunci');
+    const data = await shrink(file);
+    const prompt = `Kamu membaca foto nota/struk belanja dari Indonesia. Balas HANYA JSON tanpa teks lain, bentuknya:
+{"is_receipt": true/false, "store": "nama toko", "date": "YYYY-MM-DD atau kosong", "total": angka, "discount": angka, "items": [{"name": "nama barang yang gampang dibaca", "price": angka, "category": "salah satu kategori"}]}
+Aturan: semua angka dalam rupiah bulat tanpa titik/koma. price = harga total baris itu (sudah dikali jumlah). discount = total semua potongan/diskon sebagai angka positif (0 kalau nggak ada). total = yang harus dibayar.
+Tulis nama barang rapi (contoh "MINYAK GRG BIMOLI 2L" jadi "Minyak goreng Bimoli 2 L"). Jangan masukin baris subtotal, pajak, tunai, kembalian sebagai barang.
+category pilih yang paling cocok dari: ${S.CATS.join(', ')}. Kalau ragu pakai "Lain-Lain".
+Kalau foto ini bukan nota atau nggak kebaca, isi is_receipt false.`;
+    const body = { contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: 'image/jpeg', data } }] }], generationConfig: { responseMimeType: 'application/json', temperature: 0 } };
+    let model = ''; try { model = localStorage.getItem(GM) || ''; } catch (e) {}
+    if (!model) model = await pickModel(key);
+    let j;
+    try { j = await call(model + ':generateContent', key, body); }
+    catch (e) { if (e.kind !== 'model') throw e; model = await pickModel(key); j = await call(model + ':generateContent', key, body); }
+    const txt = ((((j.candidates || [])[0] || {}).content || {}).parts || []).map(p => p.text || '').join('').replace(/^```(?:json)?|```$/g, '').trim();
+    let o; try { o = JSON.parse(txt); } catch (e) { throw err('baca'); }
+    const int = v => Math.max(0, Math.round(Number(String(v).replace(/[^\d.-]/g, '')) || 0));
+    const items = (Array.isArray(o.items) ? o.items : []).map(it => ({ name: String(it.name || '').trim().slice(0, 60), price: int(it.price), cat: S.CATS.includes(it.category) ? it.category : 'Lain-Lain' })).filter(it => it.name && it.price);
+    const discount = int(o.discount), total = int(o.total) || Math.max(0, items.reduce((a, it) => a + it.price, 0) - discount);
+    if (o.is_receipt === false || (!total && !items.length)) throw err('bukan');
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(o.date || '') && !isNaN(new Date(o.date)) ? o.date : S.today;
+    return { store: String(o.store || '').trim().slice(0, 40) || 'Nota belanja', date, total, discount, items };
+  }
+
+  /* 0. pasang kunci Gemini (sekali aja per HP) */
+  function stepKunci(back) {
+    const has = !!getKey();
+    paint(`${head(has ? 'Kunci Gemini' : 'Pasang Gemini dulu', back ? 'ambil' : '')}
+      <div class="sc-key">${window.CAPY ? `<img class="kcat kcapy sc-key-capy" src="${window.CAPY.base}cinta.png" alt="" aria-hidden="true" width="80" height="66">` : ''}
+        <p>Biar scan nota bisa baca foto beneran, Kas Rumah butuh kunci Gemini gratis dari akun Google kamu.</p>
+        <ol><li>Buka <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> pakai Gmail pribadi.</li>
+          <li>Tap <b>Create API key</b>, lalu salin kuncinya.</li><li>Tempel di bawah, lalu tap Simpan.</li></ol></div>
+      <label class="s-lbl" for="sc-gk">Kunci Gemini</label>
+      <input id="sc-gk" class="s-note" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${has ? 'Kunci udah tersimpan, tempel baru buat ganti' : 'Tempel kunci di sini'}">
+      <p class="s-err sc-gerr" role="alert" hidden></p>
+      <p class="sc-hint">Kunci cuma disimpan di HP ini. Jalur gratis Gemini boleh dipakai Google buat ngelatih AI-nya, jadi hindari scan nota yang ada nama, alamat, atau nomor kartu.</p>
+      <button type="button" class="s-save sc-btn" data-gsave>Simpan kunci</button>
+      ${has ? `<button type="button" class="sc-btn2" data-gdel>Hapus kunci dari HP ini</button>` : ''}`, '#sc-gk');
+  }
+  async function saveKey() {
+    const inp = wrap.querySelector('#sc-gk'), e = wrap.querySelector('.sc-gerr'), b = wrap.querySelector('[data-gsave]');
+    const key = inp.value.trim(); if (!key) { e.textContent = 'Kuncinya ditempel dulu ya.'; e.hidden = false; return; }
+    b.disabled = true; b.textContent = 'Lagi ngecek kunci…'; e.hidden = true;
+    try { await pickModel(key); localStorage.setItem(GK, key); S.toast('Gemini siap dipakai'); stepAmbil(); }
+    catch (x) { b.disabled = false; b.textContent = 'Simpan kunci'; e.textContent = MSG[x.kind] ? MSG[x.kind][1] : 'Kunci belum bisa dipakai. Coba lagi.'; e.hidden = false; inp.focus(); }
+  }
+  const MSG = {
+    kunci: ['Kunci Gemini nggak dikenal', 'Kuncinya salah atau udah dihapus. Cek lagi di AI Studio, lalu tempel ulang.'],
+    jatah: ['Jatah gratis Gemini lagi habis', 'Tunggu sebentar atau coba lagi besok. Sementara itu bisa isi manual dulu.'],
+    jaringan: ['Nggak ada internet', 'Scan nota butuh internet. Coba lagi kalau sinyal udah ada, atau isi manual dulu.'],
+    bukan: ['Notanya belum kebaca', 'Fotonya kemungkinan buram, gelap, kepotong, atau bukan nota. Coba foto ulang di tempat terang.'],
+    baca: ['Notanya belum kebaca', 'Gemini bingung bacanya. Coba foto ulang lebih dekat dan lurus.'],
+    foto: ['Fotonya nggak bisa dibuka', 'Coba pilih foto lain atau foto ulang.'],
+    model: ['Gemini lagi nggak bisa dipakai', 'Model Gemini buat baca gambar nggak ketemu di akun ini. Coba lagi nanti.'],
+    server: ['Gemini lagi error', 'Coba lagi sebentar lagi, atau isi manual dulu.'],
+  };
+
+
   function open(opts = {}) {
     if (wrap) return;
     lastFocus = document.activeElement;
-    st = { who: opts.who || 'Nadhir', photo: null, own: false, data: null, mode: 'satu', cat: null };
+    st = { who: opts.who || 'Nadhir', photo: null, own: false, data: null, mode: 'satu', cat: null, file: null, run: 0 };
     wrap = document.createElement('div');
     wrap.className = 's-wrap sc-wrap';
     wrap.innerHTML = `<div class="s-scrim" data-close></div><div class="s-sheet sc-sheet" role="dialog" aria-modal="true" aria-labelledby="sc-title"></div>`;
@@ -60,7 +157,7 @@
     wrap.addEventListener('focusout', onBlur);
     wrap.addEventListener('keydown', onKey);
     document.addEventListener('keydown', onEsc, true);
-    stepAmbil();
+    LIVE && !getKey() ? stepKunci() : stepAmbil();
     requestAnimationFrame(() => wrap.classList.add('on'));
   }
   function close() {
@@ -86,7 +183,8 @@
         <p>Taruh nota di meja, foto dari atas. Semua tepi masuk, di tempat yang terang.</p></div>
       <label class="s-save sc-btn">${ic('cam')} Buka kamera<input class="sr-only" type="file" accept="image/*" capture="environment" data-file></label>
       <label class="sc-btn2">${ic('img')} Pilih dari galeri<input class="sr-only" type="file" accept="image/*" data-file></label>
-      <div class="sc-demo"><p>Coba tanpa foto (demo):</p><div><button type="button" class="sc-chip" data-demo="ok">Nota contoh</button><button type="button" class="sc-chip" data-demo="buram">Nota buram</button></div></div>`);
+      ${LIVE ? `<div class="sc-demo"><p>Dibaca pakai Gemini</p><button type="button" class="sc-chip" data-gkey>Kunci Gemini</button></div>`
+        : `<div class="sc-demo"><p>Coba tanpa foto (demo):</p><div><button type="button" class="sc-chip" data-demo="ok">Nota contoh</button><button type="button" class="sc-chip" data-demo="buram">Nota buram</button></div></div>`}`);
   }
 
   /* 2. lagi baca */
@@ -95,9 +193,17 @@
     paint(`${head('Lagi baca nota…')}
       <div class="sc-frame sc-reading ${fail ? 'blur' : ''}"><img src="${st.photo}" alt="Foto nota yang lagi dibaca"><span class="sc-line" aria-hidden="true"></span></div>
       <div class="sc-readrow"><ol class="sc-steps" aria-live="polite">${steps.map(s => `<li>${ic('check')}<span>${s}</span></li>`).join('')}</ol>${window.CAPY ? `<img class="kcat kcapy sc-capy" src="${window.CAPY.base}bingung.png" alt="" aria-hidden="true" width="72" height="70">` : ''}</div>
-      <p class="sc-hint">Biasanya 2 sampai 5 detik. Fotonya dikirim ke Gemini lewat jembatan sheet kamu.</p>
+      <p class="sc-hint">${LIVE ? 'Biasanya 3 sampai 10 detik. Fotonya dikirim ke Gemini.' : 'Biasanya 2 sampai 5 detik. Fotonya dikirim ke Gemini lewat jembatan sheet kamu.'}</p>
       <button type="button" class="sc-btn2" data-go="ambil">Batal</button>`, '.sc-btn2');
     const li = [...wrap.querySelectorAll('.sc-steps li')]; let i = 0;
+    if (LIVE && st.file) { /* app asli: centang jalan pelan sambil nunggu Gemini */
+      const run = ++st.run;
+      const slow = () => { if (!wrap || run !== st.run) return; if (i < li.length - 1) { li[i].classList.add('done'); i++; timer = setTimeout(slow, 1400); } };
+      timer = setTimeout(slow, 900);
+      readReceipt(st.file).then(d => { if (!wrap || run !== st.run) return; clearTimeout(timer); li.forEach(x => x.classList.add('done')); st.data = d; st.cat = topCat(); setTimeout(() => wrap && run === st.run && stepCek(), 350); })
+        .catch(x => { if (!wrap || run !== st.run) return; clearTimeout(timer); stepGagal(x.kind || 'server'); });
+      return;
+    }
     const tick = () => {
       if (!wrap) return;
       if (fail && i === 1) return stepGagal();
@@ -108,11 +214,12 @@
   }
 
   /* 3a. gagal */
-  function stepGagal() {
+  function stepGagal(kind) {
+    const m = MSG[kind];
     paint(`${head('Scan nota')}
-      <div class="sc-fail">${kcat('huft', 96)}<h3>Notanya belum kebaca</h3>
-        <p>Fotonya kemungkinan buram, gelap, atau notanya kelipat. Coba foto ulang di tempat terang, atau isi manual aja.</p></div>
-      <button type="button" class="s-save sc-btn" data-go="ambil">${ic('cam')} Foto ulang</button>
+      <div class="sc-fail">${kcat('huft', 96)}<h3>${m ? m[0] : 'Notanya belum kebaca'}</h3>
+        <p>${m ? m[1] : 'Fotonya kemungkinan buram, gelap, atau notanya kelipat. Coba foto ulang di tempat terang, atau isi manual aja.'}</p></div>
+      ${kind === 'kunci' ? `<button type="button" class="s-save sc-btn" data-gkey>Ganti kunci Gemini</button>` : `<button type="button" class="s-save sc-btn" data-go="ambil">${ic('cam')} Foto ulang</button>`}
       <button type="button" class="sc-btn2" data-manual>Isi manual</button>`, '.sc-btn');
   }
 
@@ -131,7 +238,7 @@
       <div class="sc-meta"><button type="button" class="sc-thumb" data-zoom aria-label="Lihat foto nota lebih besar"><img src="${st.photo}" alt=""></button>
         <div class="sc-fields"><label class="s-lbl" for="sc-store">Toko</label><input id="sc-store" class="s-note" data-f="store" value="${S.esc(d.store)}" autocomplete="off">
           <label class="s-lbl" for="sc-date">Tanggal di nota</label><input id="sc-date" class="s-note" type="date" data-f="date" value="${d.date}"></div></div>
-      ${st.own ? `<p class="sc-flag">Demo: isinya contoh nota Borma, bukan hasil baca fotomu. Nanti dibaca Gemini beneran.</p>` : ''}
+      ${st.own && !LIVE ? `<p class="sc-flag">Demo: isinya contoh nota Borma, bukan hasil baca fotomu. Nanti dibaca Gemini beneran.</p>` : ''}
       <div class="sc-total"><label for="sc-total">Total di nota</label><div><span>Rp</span><input id="sc-total" class="num" inputmode="numeric" data-f="total" value="${dots(d.total)}" autocomplete="off"></div></div>
       <div class="sc-check" aria-live="polite"></div>
       <p class="s-lbl" id="sc-ml">Dicatat jadi</p>
@@ -203,7 +310,10 @@
   function onClick(e) {
     const t = e.target.closest('button,[data-close]'); if (!t || t.closest('.sc-zoom')) return;
     if (t.hasAttribute('data-close')) return close();
-    if (t.dataset.go === 'ambil') { clearTimeout(timer); return stepAmbil(); }
+    if (t.dataset.go === 'ambil') { clearTimeout(timer); st.run++; return stepAmbil(); }
+    if (t.hasAttribute('data-gkey')) return stepKunci(true);
+    if (t.hasAttribute('data-gsave')) return saveKey();
+    if (t.hasAttribute('data-gdel')) { try { localStorage.removeItem(GK); localStorage.removeItem(GM); } catch (e) {} S.toast('Kunci Gemini dihapus dari HP ini'); return stepKunci(); }
     if (t.dataset.demo) { st.photo = receiptSVG(); st.own = false; return stepBaca(t.dataset.demo === 'buram'); }
     if (t.hasAttribute('data-manual')) { close(); return setTimeout(() => S.openAdd({ cat: 'Belanja Bulanan' }), 340); }
     if (t.hasAttribute('data-zoom')) return zoom();
@@ -223,7 +333,7 @@
   }
   function onChange(e) {
     const t = e.target;
-    if (t.matches('[data-file]') && t.files && t.files[0]) { st.photo = URL.createObjectURL(t.files[0]); st.own = true; return stepBaca(false); }
+    if (t.matches('[data-file]') && t.files && t.files[0]) { st.photo = URL.createObjectURL(t.files[0]); st.own = true; st.file = LIVE ? t.files[0] : null; return stepBaca(false); }
     if (t.matches('select[data-k="cat"]')) { const it = st.data.items[+t.closest('.sc-item').dataset.i]; it.cat = t.value; it.auto = false; return refresh(); }
   }
   function onInput(e) {
@@ -240,6 +350,7 @@
   function onEsc(e) { if (e.key === 'Escape' && wrap && !wrap.querySelector('.sc-zoom')) { e.stopPropagation(); close(); } }
   function onKey(e) {
     if (e.target.matches('input')) e.stopPropagation();
+    if (e.target.id === 'sc-gk' && e.key === 'Enter') { e.preventDefault(); return saveKey(); }
     if (e.key !== 'Tab') return;
     const f = [...wrap.querySelectorAll('.sc-sheet button:not([disabled]), .sc-sheet input, .sc-sheet select, .sc-zoom button')].filter(x => !x.classList.contains('sr-only') || x.closest('label'));
     const i = f.indexOf(document.activeElement);

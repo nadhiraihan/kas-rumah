@@ -68,21 +68,21 @@
 .b-sug { display: flex; gap: 6px; overflow-x: auto; padding: 8px 0 2px; scrollbar-width: none; }
 .b-sug button { flex: none; min-height: 36px; padding: 0 12px; border-radius: 18px; border: 1px solid var(--line); font-size: 13px; color: var(--ink); background: var(--surface); }
 .b-sug button:hover { border-color: var(--muted); }
-.b-two { display: grid; grid-template-columns: 1.4fr 1fr; gap: 10px; }
+.b-two { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 10px; } .b-two > div, .b-two input { min-width: 0; } /* minmax(0) biar kolom nggak melebar ikut ukuran bawaan input */
 /* kategori di dalam dompet: nama + budget + pilihan (pindah / hapus) */
 .e-kh { display: flex; align-items: baseline; justify-content: space-between; } .e-ktot { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .e-kats { list-style: none; margin: 0; padding: 0; }
 .e-kat { display: grid; grid-template-columns: minmax(0, 1fr) 118px 40px; align-items: center; gap: 6px 8px; padding: 6px 0; }
-.k-name { min-width: 0; min-height: 46px; border: 1px solid var(--line); border-radius: var(--r-sm, 10px); padding: 0 10px; font: inherit; font-size: 15px; background: var(--surface); color: var(--ink); }
+.k-name { min-width: 0; min-height: 46px; border: 1px solid var(--line); border-radius: var(--r-sm, 10px); padding: 0 10px; font: inherit; font-size: 16px; background: var(--surface); color: var(--ink); }
 .k-name[readonly] { background: var(--chip); color: var(--muted); }
-.k-bud { padding: 0 8px; } .k-bud input { min-height: 44px; font-size: 15px; } .k-bud span { font-size: 13px; }
+.k-bud { padding: 0 8px; } .k-bud input { min-height: 44px; font-size: 16px; } /* 16px: di bawah itu iPhone nge-zoom pas ngetik */ .k-bud span { font-size: 13px; }
 .k-more { width: 40px; height: 44px; border-radius: 12px; display: grid; place-items: center; color: var(--muted); }
 .k-more:hover, .k-more[aria-expanded="true"] { background: var(--chip); color: var(--ink); }
 .k-more .ic { width: 20px; height: 20px; }
 .k-move { grid-column: 1 / -1; margin: -2px 0 0; font-size: 12.5px; font-weight: 600; color: var(--ink); }
 .k-opt { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; border-radius: 14px; background: var(--chip); animation: fade .2s; }
 .k-to { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--muted); }
-.k-to select { min-height: 40px; max-width: 170px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; }
+.k-to select { min-height: 40px; max-width: 170px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 16px; }
 .k-del { min-height: 40px; padding: 0 12px; border-radius: 10px; color: var(--danger, #b3261e); font-size: 14px; font-weight: 600; }
 .k-del:hover { background: color-mix(in srgb, var(--danger, #b3261e) 10%, transparent); }
 .k-note { margin: 0; font-size: 12.5px; color: var(--muted); }

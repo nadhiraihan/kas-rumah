@@ -26,6 +26,7 @@ button:disabled { cursor: not-allowed; }
 .s-scrim { position: absolute; inset: 0; background: rgba(20, 18, 15, .38); opacity: 0; transition: opacity .3s; }
 .s-sheet { position: absolute; left: 0; right: 0; bottom: var(--kb, 0px); max-height: min(94%, calc(var(--vvh, 100vh) - 12px)); overflow: auto; background: var(--surface); color: var(--ink);
   border-radius: 22px 22px 0 0; padding: 6px 18px 18px; transform: translateY(104%); transition: transform .38s var(--ease); }
+.s-sheet { overflow-x: hidden; } .s-sheet input, .s-sheet select { max-width: 100%; } /* panel nggak boleh bisa digeser ke samping */
 .s-wrap.on .s-scrim { opacity: 1; }
 .s-wrap.on .s-sheet { transform: none; }
 .s-grab { width: 38px; height: 5px; border-radius: 3px; background: var(--line); margin: 4px auto 8px; }

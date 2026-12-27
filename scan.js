@@ -61,6 +61,7 @@
     if (r.status === 429 || /RESOURCE_EXHAUSTED|quota/i.test(m)) throw err('jatah');
     if (r.status === 400 && /API_KEY|api key/i.test(m) || r.status === 401 || r.status === 403) throw err('kunci');
     if (r.status === 404) throw err('model');
+    if (r.status === 503 || r.status === 500 || /UNAVAILABLE|overloaded|high demand/i.test(m)) throw err('sibuk');
     throw err('server', m.slice(0, 200));
   }
   /* pilih model Flash terbaru yang bisa baca gambar (nama model Gemini sering ganti, jadi dicari, bukan ditulis mati) */
@@ -147,6 +148,7 @@ Kalau foto ini bukan nota atau nggak kebaca, isi is_receipt false.`;
     bukan: ['Notanya belum kebaca', 'Fotonya kemungkinan buram, gelap, kepotong, atau bukan nota. Coba foto ulang di tempat terang.'],
     baca: ['Notanya belum kebaca', 'Gemini bingung bacanya. Coba foto ulang lebih dekat dan lurus.'],
     foto: ['Fotonya nggak bisa dibuka', 'Coba pilih foto lain atau foto ulang.'],
+    sibuk: ['Gemini lagi rame banget', 'Server Gemini gratisan lagi penuh. Ini dari Google, bukan salah kamu. Coba lagi beberapa menit lagi, atau isi manual dulu.'],
     model: ['Gemini lagi nggak bisa dipakai', 'Model Gemini buat baca gambar nggak ketemu di akun ini. Coba lagi nanti.'],
     server: ['Gemini lagi error', 'Coba lagi sebentar lagi, atau isi manual dulu.'],
   };

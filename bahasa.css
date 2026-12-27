@@ -1,0 +1,13 @@
+/* Tombol + menu ganti bahasa (desain 2). Bentuk sama kayak tombol tema biar sebaris rapi. */
+.round.lang-btn { background: var(--dark); color: #fff; } /* gelap kayak tombol + yang digantiin */
+.lang-code { font-size: 14px; font-weight: 700; letter-spacing: .02em; }
+.lang-menu { position: fixed; z-index: 80; min-width: 210px; padding: 6px; border-radius: 18px; background: var(--surface); color: var(--ink);
+  box-shadow: 0 12px 32px rgba(0,0,0,.18), 0 0 0 1px var(--line); opacity: 0; transform: translateY(-6px) scale(.98); transform-origin: top right; transition: opacity .16s, transform .2s var(--ease); }
+.lang-menu.on { opacity: 1; transform: none; }
+.lang-menu button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 0 12px; border-radius: 12px; text-align: left; font-size: 15px; }
+.lang-menu button:hover { background: var(--chip); }
+.lang-menu b { width: 30px; height: 30px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--chip); font-size: 12px; }
+.lang-menu span { flex: 1; } .lang-menu small { color: var(--muted); font-size: 12px; }
+.lang-menu svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
+.lang-menu [aria-checked="true"] b { background: var(--acc); color: var(--acc-ink); }
+.lang-menu [aria-checked="true"] svg { opacity: 1; }

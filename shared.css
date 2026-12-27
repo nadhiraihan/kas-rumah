@@ -1,0 +1,102 @@
+/* Dasar bersama. Tiap arah ganti variabel di :root punya dia sendiri. */
+@font-face { font-family: 'DM Sans'; src: url('fonts/DMSans-VariableFont_opsz,wght.ttf'); font-weight: 100 1000; }
+
+:root {
+  --bg: #f5f3ee; --surface: #fff; --ink: #1b1a17; --muted: #5f5b53; --line: #e3dfd6;
+  --accent: #1b1a17; --accent-ink: #fff; --chip: #efece5; --font-ui: system-ui, sans-serif; --font-num: var(--font-ui);
+  --r: 14px; --r-sm: 10px; --ease: cubic-bezier(.2, .8, .2, 1);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body { font-family: var(--font-ui); background: var(--bg); color: var(--ink); -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; }
+a[href], button, summary, label[for], [role="button"], [role="radio"] { cursor: pointer; }
+button:disabled { cursor: not-allowed; }
+:focus-visible { outline: 2px solid var(--focus, var(--ink)); outline-offset: 2px; border-radius: 6px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.num { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+
+/* empty */
+.s-empty { padding: 28px 20px; text-align: center; color: var(--muted); }
+.s-empty-t { margin: 0 0 6px; color: var(--ink); font-weight: 600; }
+.s-empty-d { margin: 0; font-size: 14px; line-height: 1.45; }
+
+/* panel catat */
+.s-wrap { position: fixed; inset: 0; z-index: 50; }
+.s-scrim { position: absolute; inset: 0; background: rgba(20, 18, 15, .38); opacity: 0; transition: opacity .3s; }
+.s-sheet { position: absolute; left: 0; right: 0; bottom: var(--kb, 0px); max-height: min(94%, calc(var(--vvh, 100vh) - 12px)); overflow: auto; background: var(--surface); color: var(--ink);
+  border-radius: 22px 22px 0 0; padding: 6px 18px 18px; transform: translateY(104%); transition: transform .38s var(--ease); }
+.s-wrap.on .s-scrim { opacity: 1; }
+.s-wrap.on .s-sheet { transform: none; }
+.s-grab { width: 38px; height: 5px; border-radius: 3px; background: var(--line); margin: 4px auto 8px; }
+.s-head { display: flex; align-items: center; justify-content: space-between; }
+.s-head h2 { margin: 0; font-size: 18px; font-weight: 700; }
+.s-x { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; margin-right: -10px; }
+.s-x:hover { background: var(--chip); }
+.s-x svg, .s-key svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.s-seg { display: inline-flex; background: var(--chip); border-radius: 12px; padding: 3px; margin-top: 6px; }
+.s-seg button { min-height: 38px; padding: 0 16px; border-radius: 9px; font-size: 14px; font-weight: 600; color: var(--muted); transition: background .2s, color .2s; }
+.s-seg button[aria-checked="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+.s-seg-sm button { min-height: 34px; padding: 0 12px; font-size: 13px; }
+.s-amt { position: relative; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 6px; width: 100%; margin: 14px 0 10px; border-radius: var(--r); font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+.s-rp { font-size: 20px; color: var(--muted); }
+.s-num { font-size: 46px; font-weight: 600; letter-spacing: -.02em; }
+.s-amt.bump .s-num { animation: s-bump .18s var(--ease); }
+@keyframes s-bump { 40% { transform: scale(1.04); } }
+.s-lbl { display: block; font-size: 13px; font-weight: 600; color: var(--muted); margin: 10px 0 6px; }
+.s-lbl span { font-weight: 400; }
+.s-cats { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+.s-cat { flex: none; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); font-size: 14px; white-space: nowrap; transition: background .15s, border-color .15s, color .15s; }
+.s-cat:hover { border-color: var(--muted); }
+.s-cat[aria-checked="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.s-err { margin: 6px 0 0; font-size: 13px; color: var(--danger, #b3261e); }
+.shake { animation: s-shake .32s; }
+@keyframes s-shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+.s-note { width: 100%; min-height: 46px; border: 1px solid var(--line); border-radius: var(--r-sm); padding: 0 12px; font: inherit; font-size: 16px; background: var(--surface); color: var(--ink); }
+.s-who { display: flex; align-items: center; justify-content: space-between; margin-top: 4px; }
+.s-pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 12px; max-height: 260px; overflow: hidden; transition: max-height .32s var(--ease), opacity .2s, margin-top .32s var(--ease); }
+/* keyboard gabungan: lagi nulis catatan → numpad app ngumpet, keyboard HP yang dipakai */
+.typing .s-pad { max-height: 0; opacity: 0; margin-top: 0; pointer-events: none; visibility: hidden; transition: max-height .32s var(--ease), opacity .15s, margin-top .32s var(--ease), visibility 0s .32s; }
+.s-amt-hint { display: none; flex-basis: 100%; font-family: var(--font-ui); font-size: 12px; font-weight: 600; color: var(--muted); }
+.typing .s-amt-hint { display: block; }
+.typing .s-amt { margin: 8px 0 4px; } .typing .s-num { font-size: 34px; }
+.s-num { transition: font-size .25s var(--ease); }
+.s-key { min-height: 52px; border-radius: var(--r-sm); background: var(--chip); font-family: var(--font-num); font-size: 22px; font-weight: 500; display: grid; place-items: center; transition: background .12s; }
+.s-key:hover { filter: brightness(.97); }
+.s-key:active, .s-key.tap { animation: s-tap .16s; }
+@keyframes s-tap { 50% { transform: scale(.94); } }
+.s-save { width: 100%; min-height: 54px; margin-top: 12px; border-radius: var(--r); background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 16px; transition: opacity .2s, transform .1s; }
+.s-save:disabled { opacity: .4; }
+.s-save:not(:disabled):active { transform: scale(.98); }
+
+/* toast */
+.s-toast { position: fixed; left: 50%; bottom: 24px; z-index: 60; transform: translate(-50%, 20px); opacity: 0; max-width: calc(100% - 32px);
+  background: #1b1a17; color: #fff; font: 500 13px/1.35 system-ui, sans-serif; padding: 10px 14px; border-radius: 12px; transition: opacity .25s, transform .3s var(--ease); pointer-events: none; }
+.s-toast.on { opacity: 1; transform: translate(-50%, 0); }
+
+/* loading / error */
+.s-over { position: fixed; inset: 0; z-index: 70; background: var(--bg); display: grid; place-items: center; padding: 24px; }
+.s-over-box { max-width: 300px; text-align: center; }
+.s-over-t { margin: 0 0 8px; font-weight: 700; font-size: 18px; }
+.s-over-d { margin: 10px 0 0; color: var(--muted); font-size: 14px; line-height: 1.5; }
+.s-bar { height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; }
+.s-bar i { display: block; height: 100%; width: 40%; background: var(--accent); animation: s-load 1.2s var(--ease) infinite; }
+@keyframes s-load { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+.s-btn { display: inline-grid; place-items: center; min-height: 46px; padding: 0 20px; margin-top: 16px; border-radius: var(--r); background: var(--accent); color: var(--accent-ink); font-weight: 700; text-decoration: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+
+/* chip + Kategori & form kategori baru di panel Catat */
+.s-cat-add { display: inline-flex; align-items: center; gap: 4px; border-style: dashed; color: var(--muted); font-weight: 600; }
+.s-cat-add svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.s-cat-add[aria-expanded="true"] { border-style: solid; border-color: var(--ink); color: var(--ink); }
+.s-newcat { margin-top: 8px; padding: 2px 12px 12px; border-radius: 16px; background: var(--chip); animation: s-nc .25s var(--ease); }
+@keyframes s-nc { from { opacity: 0; transform: translateY(-4px); } }
+.s-newcat .s-note, .s-newcat .e-bud { background: var(--surface); }
+.s-ncw { display: flex; flex-wrap: wrap; gap: 6px; } .s-ncw .s-cat { background: var(--surface); }
+.s-ncw .s-cat[aria-checked="true"] { background: var(--accent); }
+.s-ncact { display: flex; gap: 8px; margin-top: 12px; }
+.s-ncact button { flex: 1; min-height: 46px; border-radius: var(--r-sm); font-weight: 700; font-size: 15px; }
+.s-ncx { background: var(--surface); } .s-ncok { background: var(--accent); color: var(--accent-ink); }

@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f6f6f2">
+<title>Kas Rumah</title>
+<script>window.KAS_APP = true; window.KAS_KEY = 'app'; /* app asli: tanggal beneran, data disimpan di HP */</script>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./ikon/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kas Rumah">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="stylesheet" href="./shared.css">
+<link rel="stylesheet" href="./dompet-editor.css">
+<link rel="stylesheet" href="./scan.css">
+<link rel="stylesheet" href="./bahasa.css">
+<style>
+/* Design Read: dashboard keuangan rumah tangga, ngikutin referensi 2 dari Nadhir (kartu saldo hitam, kartu lime + lilac,
+   pil abu, grafik batang bertekstur garis miring, nav pil hitam), ENERGY 2 / RHYTHM 2 / MOTION 2.
+   Warna: hitam + lime + lilac + abu = 4 dompet, teks gelap di lime/lilac/abu (kontras tinggi), putih di hitam.
+   Garis miring di batang = penanda dompet buat yang susah bedain warna, bukan dekorasi. DM Sans: grotesk netral kayak referensi. */
+:root { --bg: #f6f6f2; --surface: #fff; --ink: #1d1d1b; --muted: #5c5c57; --line: #e4e4de; --chip: #ececE6;
+  --accent: #1d1d1b; --accent-ink: #fff; --font-ui: 'DM Sans', system-ui; --font-num: 'DM Sans', system-ui;
+  --dapur: #d3e07c; --jajan: #bcb3e6; --pribadi: #262624; --lain: #dcdcd5;
+  --dark: #262624; --dark-2: #363634; --dark-3: #444441; --on-dark-muted: #d6d6d0; --acc-on-dark: #c9e07a; --acc: #d3e07c; --acc-ink: #1d1d1b;
+  --acc-2: #bcb3e6; --acc-2b: #ada3df; --nav-ink: #e6e6e0; --g-in-bg: #e6f0c2; --pos: #3d5a10; --over: #a3271c; --box-line: #8a8a83; --dapur-ink: #1d1d1b; --jajan-ink: #1d1d1b; --pribadi-ink: #fff; --lain-ink: #1d1d1b; }
+/* Tema Pink (permintaan Nadhir): struktur sama, semua warna pindah ke keluarga pink. Arang jadi berry tua, lime jadi pink lembut,
+   lilac jadi mauve. Semua pasangan teks dicek WCAG. */
+:root[data-theme="pink"] { --bg: #fbf4f6; --surface: #fff; --ink: #2a1720; --muted: #6e5662; --line: #f0dfe5; --chip: #f5e8ec; --accent: #2a1720;
+  --dapur: #f5a7c7; --jajan: #d7b5e3; --pribadi: #3b1d2c; --lain: #efe0e5; --dapur-ink: #2a1720; --jajan-ink: #2a1720; --pribadi-ink: #fff; --lain-ink: #2a1720;
+  --dark: #3b1d2c; --dark-2: #4f2b3d; --dark-3: #5e3549; --on-dark-muted: #ecd5df; --acc-on-dark: #f8b8d1; --acc: #f5a7c7; --acc-ink: #2a1720;
+  --acc-2: #d7b5e3; --acc-2b: #c9a2d9; --nav-ink: #f3dde6; --g-in-bg: #fbe0ea; --pos: #2e6b3c; --over: #a3271c; --box-line: #9a7887; }
+/* tombol ganti tema: 2 titik = warna tema tujuan */
+.round.theme { position: relative; gap: 0; }
+.theme-dots { display: flex; }
+.theme-dots i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--surface); margin-left: -4px; }
+.theme-dots i:first-child { margin-left: 0; }
+.round.theme:active .theme-dots { transform: rotate(-30deg); transition: transform .2s var(--ease); }
+/* transisi ganti tema: lingkaran membesar dari tombol */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+::view-transition-new(root) { animation: theme-reveal .6s var(--ease); }
+@keyframes theme-reveal { from { clip-path: circle(0 at var(--vx, 90%) var(--vy, 6%)); } to { clip-path: circle(150% at var(--vx, 90%) var(--vy, 6%)); } }
+
+body { padding-bottom: 110px; }
+#app { max-width: 520px; margin: 0 auto; padding: max(14px, env(safe-area-inset-top)) 16px 0; overflow-x: hidden; }
+.ic { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.screen.fade { animation: fade .28s var(--ease); } .screen.push { animation: push .34s var(--ease); } .screen.pop { animation: pop .3s var(--ease); }
+@keyframes fade { from { opacity: 0; transform: translateY(6px); } } @keyframes push { from { opacity: 0; transform: translateX(28px); } } @keyframes pop { from { opacity: 0; transform: translateX(-28px); } }
+.top { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+.av { width: 44px; height: 44px; border-radius: 50%; background: var(--dark); color: #fff; display: grid; place-items: center; font-size: 12px; font-weight: 700; }
+.hi { flex: 1; } .hi small { display: block; font-size: 12px; color: var(--muted); } .hi b { font-size: 15px; }
+.round { width: 46px; height: 46px; border-radius: 50%; background: var(--surface); display: grid; place-items: center; color: var(--ink); }
+.round.dark { background: var(--dark); color: #fff; } .round:active { transform: scale(.94); }
+.bal { background: var(--dark); color: #fff; border-radius: 28px; padding: 18px 18px 22px; position: relative; z-index: 1; }
+.bal-top { display: flex; justify-content: space-between; align-items: center; font-size: 14px; color: var(--on-dark-muted); }
+.bal-n { margin: 10px 0 4px; font-size: 40px; font-weight: 600; letter-spacing: -.02em; }
+.bal-s { margin: 0 0 14px; font-size: 13px; color: var(--muted); }
+.bal .bal-s { margin: 0; color: var(--acc-on-dark); }
+.eye { width: 46px; height: 46px; border-radius: 50%; background: #fff; color: var(--dark); display: grid; place-items: center; }
+.goal { background: var(--chip); border-radius: 0 0 24px 24px; margin: -18px 0 0; padding: 30px 16px 16px; }
+.goal-top { display: flex; justify-content: space-between; align-items: center; font-size: 14px; font-weight: 600; }
+.pill { background: #fff; border-radius: 99px; padding: 5px 10px; font-size: 12px; font-weight: 600; }
+.goal-bar { height: 34px; background: #fff; border-radius: 17px; margin-top: 10px; overflow: hidden; }
+.goal-bar i { display: flex; align-items: center; height: 100%; min-width: 64px; border-radius: 17px; padding-left: 12px; font-style: normal; font-size: 13px; font-weight: 600;
+  background: repeating-linear-gradient(135deg, var(--acc-2) 0 6px, var(--acc-2b) 6px 12px); animation: grow .8s var(--ease) both; transform-origin: left; }
+@keyframes grow { from { transform: scaleX(0); } }
+.sec { display: flex; justify-content: space-between; align-items: baseline; margin: 22px 0 10px; }
+.sec h2 { margin: 0; font-size: 17px; font-weight: 600; } .sec a { font-size: 13px; color: var(--muted); font-weight: 600; text-decoration: none; padding: 10px 0; }
+.wallets { display: flex; flex-direction: column; gap: 8px; }
+.wal { position: relative; display: grid; grid-template-columns: auto 1fr auto; grid-template-areas: 'ic n go' 'v v v' 's s s'; align-items: center; gap: 4px 10px; text-decoration: none; border-radius: 26px; padding: 14px 16px 16px; transition: transform .15s var(--ease); }
+.wal:active { transform: scale(.98); }
+.wal.hit { animation: hit .55s var(--ease); } @keyframes hit { 30% { transform: translateX(6px); } 60% { transform: translateX(-2px); } }
+.wal-face { display: none; }
+.wal-ic { grid-area: ic; width: 40px; height: 40px; border-radius: 50%; background: var(--gi); color: var(--c); display: grid; place-items: center; } /* lingkaran ikon = kebalikan warna kartu, aman buat warna apa pun di palet */
+.wal-ic .ic { width: 19px; height: 19px; }
+.wal-n { grid-area: n; font-size: 20px; font-weight: 500; } .wal-v { grid-area: v; font-size: 26px; font-weight: 600; margin-top: 6px; } .wal-s { grid-area: s; font-size: 13px; opacity: .85; }
+.wal-go { grid-area: go; width: 42px; height: 42px; border-radius: 50%; background: #fff; color: var(--dark); display: grid; place-items: center; }
+.g-dapur { background: var(--dapur); color: var(--dapur-ink); } .g-jajan { background: var(--jajan); color: var(--jajan-ink); } .g-pribadi { background: var(--pribadi); color: var(--pribadi-ink); } .g-lain { background: var(--lain); color: var(--lain-ink); }
+.g-in { background: var(--g-in-bg); color: var(--ink); }
+.g-dapur-t, .g-jajan-t, .g-pribadi-t, .g-lain-t { color: var(--ink); }
+.tx { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.tx-ic { flex: none; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; }
+.tx-ic .ic { width: 19px; height: 19px; }
+.tx-m { flex: 1; min-width: 0; } .tx-m b { display: block; font-size: 15px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .tx-m small { font-size: 12px; color: var(--muted); }
+.tx-a { font-size: 15px; font-weight: 600; white-space: nowrap; } .tx-a.pos { color: var(--pos); }
+.tx.new { animation: s-bump .5s; }
+.none { color: var(--muted); font-size: 14px; }
+#nav { position: fixed; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; align-items: center; gap: 6px; background: var(--dark); padding: 7px; border-radius: 36px; z-index: 10; }
+#nav[hidden] { display: none; }
+.tab { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; color: var(--nav-ink); background: var(--dark-2); text-decoration: none; transition: background .2s, color .2s; }
+.tab span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.tab:hover { background: var(--dark-3); } .tab[aria-current="page"] { background: #fff; color: var(--dark); }
+.tab.plus { background: var(--acc); color: var(--acc-ink); } .tab.plus:active { transform: scale(.94); }
+.bar { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; } .bar h1 { margin: 0; font-size: 22px; font-weight: 600; }
+.whead { display: flex; align-items: center; gap: 14px; }
+.mini { width: 64px; height: 64px; border-radius: 22px; display: grid; place-items: center; }
+.whead small { color: var(--muted); font-size: 14px; } .whead p { margin: 0; font-size: 30px; font-weight: 600; }
+.cats, .buds { margin: 14px 0 6px; }
+.cat { display: grid; grid-template-columns: 1fr auto; gap: 4px; padding: 8px 0; font-size: 14px; }
+.cat .num { color: var(--muted); } .cat .num.over { color: var(--over); font-weight: 600; }
+.cat i { grid-column: 1/-1; height: 10px; border-radius: 5px; background: var(--chip); overflow: hidden; }
+.cat i b { display: block; height: 100%; border-radius: 5px; animation: grow .7s var(--ease) both; transform-origin: left; background-image: repeating-linear-gradient(135deg, rgba(0,0,0,.12) 0 3px, transparent 3px 7px); }
+.panel { background: var(--surface); border-radius: 24px; padding: 16px; margin: 14px 0; }
+.pk { margin: 0; font-weight: 600; } .pv { margin: 2px 0 10px; color: var(--muted); font-size: 14px; } .pv .num { font-size: 26px; font-weight: 600; color: var(--ink); }
+.chart { position: relative; height: 140px; touch-action: pan-y; }
+.chart svg { width: 100%; height: 100%; overflow: visible; }
+.line { fill: none; stroke: var(--dark); stroke-width: 2.2; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw .9s var(--ease) forwards; vector-effect: non-scaling-stroke; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+.area { fill: var(--c, var(--dapur)); opacity: .55; }
+.cur { stroke: var(--dark); stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; } .dot { fill: var(--dark); }
+.tip { position: absolute; top: -6px; transform: translateX(-50%); background: var(--dark); color: #fff; border-radius: 10px; padding: 5px 9px; font-size: 13px; pointer-events: none; white-space: nowrap; }
+.tip small { display: block; opacity: .8; font-size: 11px; }
+.axis { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-top: 6px; }
+.search { display: flex; align-items: center; gap: 8px; background: var(--surface); border-radius: 24px; padding: 0 14px; color: var(--muted); margin-top: 8px; }
+.search input { flex: 1; min-height: 46px; border: 0; background: none; font: inherit; font-size: 16px; color: var(--ink); outline: none; }
+.search:focus-within { outline: 2px solid var(--ink); outline-offset: 2px; }
+.dock { position: fixed; left: 0; right: 0; bottom: 0; padding: 10px 16px max(14px, env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--bg) 35%); }
+.cta { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; max-width: 488px; margin: 0 auto; min-height: 56px; border-radius: 28px; background: var(--dark); color: #fff; font-weight: 600; font-size: 16px; }
+.cta:active { transform: scale(.98); }
+.bal-k { margin: 0; color: var(--muted); font-size: 14px; }
+.big { margin: 2px 0 14px; font-size: 36px; font-weight: 600; letter-spacing: -.02em; }
+.stackbar { display: flex; gap: 4px; height: 30px; margin-bottom: 12px; }
+.stackbar i { border-radius: 15px; transition: flex .6s var(--ease); background-image: repeating-linear-gradient(135deg, rgba(0,0,0,.12) 0 3px, transparent 3px 7px); }
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.tile { background: var(--surface); border-radius: 20px; padding: 12px 14px; text-decoration: none; color: var(--ink); }
+.tl { display: flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 500; color: var(--muted) !important; } .tl .ic { width: 16px; height: 16px; }
+.tile b { display: block; font-size: 19px; margin-top: 4px; font-weight: 600; }
+.ph { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; } .ph h2 { margin: 0; font-size: 16px; font-weight: 600; }
+.seg { display: inline-flex; gap: 4px; }
+.seg button { min-height: 38px; padding: 0 12px; border-radius: 19px; background: var(--chip); font-size: 12px; font-weight: 600; color: var(--muted); }
+.seg button[aria-pressed="true"] { background: var(--acc); color: var(--acc-ink); }
+.cols { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; height: 190px; margin-top: 14px; }
+.col { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.colbar { flex: 1; width: 100%; border-radius: 12px; background: var(--chip); display: flex; flex-direction: column-reverse; overflow: hidden; }
+.colbar i { display: block; background-image: repeating-linear-gradient(135deg, rgba(0,0,0,.14) 0 3px, transparent 3px 8px); animation: rise .6s var(--ease) both; transform-origin: bottom; }
+.colbar i, .stackbar i, .cat i b { background-image: repeating-linear-gradient(135deg, color-mix(in srgb, currentColor 16%, transparent) 0 3px, transparent 3px 8px) !important; }
+@keyframes rise { from { transform: scaleY(0); } }
+.col span { width: 34px; height: 34px; border-radius: 50%; background: var(--chip); display: grid; place-items: center; font-size: 13px; font-weight: 500; }
+.col.fut .colbar { opacity: .45; }
+.note { margin: 8px 0 0; font-size: 12px; color: var(--muted); }
+.bills { margin-top: 6px; background: var(--surface); border-radius: 22px; padding: 4px 14px; }
+.bill { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; border-bottom: 1px solid var(--line); text-align: left; font-size: 15px; }
+.bill:last-child { border-bottom: 0; }
+.box { flex: none; width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--box-line); display: grid; place-items: center; transition: .2s; }
+.box svg { width: 16px; height: 16px; fill: none; stroke: var(--acc-ink); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 24; stroke-dashoffset: 24; transition: stroke-dashoffset .3s var(--ease); }
+.bill[aria-checked="true"] .box { background: var(--acc); border-color: var(--acc); } .bill[aria-checked="true"] .box svg { stroke-dashoffset: 0; }
+.bn { flex: 1; } .bill[aria-checked="true"] .bn { color: var(--muted); text-decoration: line-through; } .ba { color: var(--muted); font-size: 14px; }
+.wal-ring { display: none; }
+.wallets .wal.wal-add { border-radius: 26px; }
+
+/* Aksen kucing hitam (dari stiker yang dikirim Nadhir). Ditaruh di ruang kosong, nggak nutup angka atau tombol.
+   Gerak: ngintip muncul dari balik kartu saldo sekali waktu buka, kucing tiduran ikut ujung bar budget. */
+.kcat { display: block; height: auto; pointer-events: none; user-select: none; }
+.has-cats .bal { margin-top: 56px; } /* ruang buat kucing + capybara ngintip, nggak nempel ke tombol header */
+.peek-clip { position: absolute; top: -44px; left: 46%; width: 60px; height: 44px; overflow: hidden; pointer-events: none; }
+.kcat-peek { width: 60px; transform: translateY(100%); animation: cat-peek .7s .25s var(--ease) forwards; }
+@keyframes cat-peek { to { transform: translateY(8px); } }
+.gbw { position: relative; }
+.bar-cat { position: absolute; bottom: 20px; left: clamp(0px, calc(var(--p) - 46px), calc(100% - 54px)); z-index: 1; pointer-events: none; animation: cat-bar .8s var(--ease) both; }
+@keyframes cat-bar { from { left: 0; opacity: 0; } }
+.kcat-bar { width: 54px; }
+.cat-foot { display: flex; justify-content: flex-end; padding: 12px 8px 0; }
+.kcat-walk { width: 56px; animation: cat-pop .5s .2s var(--ease) both; }
+@keyframes cat-pop { from { transform: translateY(8px) scale(.9); opacity: 0; } }
+.panel { position: relative; } .has-cats .panel { margin-top: 46px; }
+.kcat-panel { position: absolute; top: -47px; right: 20px; width: 62px; }
+.kcat-wave { margin-left: auto; width: 50px; animation: cat-pop .5s var(--ease) both; }
+.bigrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; } .bigrow .big { margin-bottom: 2px; }
+.kcat-bill { width: 58px; flex: none; } .kcat-love { width: 64px; flex: none; animation: cat-pop .5s var(--ease) both; }
+.empty-cat { display: flex; justify-content: center; padding-top: 18px; } .kcat-empty { width: 84px; }
+.none-wrap { display: flex; align-items: center; gap: 12px; padding: 12px 0; } .kcat-none { width: 58px; flex: none; }
+/* kucing tambahan */
+.wal .wal-v, .wal .wal-s { justify-self: start; }
+.kcat-corner { position: absolute; right: 14px; bottom: 12px; width: 44px; filter: drop-shadow(1.2px 0 0 #fff) drop-shadow(-1.2px 0 0 #fff) drop-shadow(0 1.2px 0 #fff) drop-shadow(0 -1.2px 0 #fff); transition: transform .3s var(--ease); }
+.wal:hover .kcat-corner { transform: rotate(-8deg) translateY(-2px); } /* garis putih tipis biar kebaca juga di kartu gelap */
+.kcat-h { display: inline-block; vertical-align: -6px; width: 26px; margin-left: 8px; }
+.kcat-h1 { display: inline-block; vertical-align: -6px; width: 34px; margin-left: 8px; }
+.mon b { display: inline-flex; align-items: center; gap: 6px; } .kcat-mon { display: inline-block; width: 24px; }
+.kcat-whead { margin-left: auto; width: 52px; animation: cat-pop .5s .15s var(--ease) both; }
+.has-cats .s-toast { background: #fff url('./aset/kucing/ok.png') no-repeat 10px center / 26px auto; color: var(--ink); padding-left: 44px; box-shadow: 0 8px 24px rgba(0,0,0,.18); }
+.has-cats .s-over-box::before { content: ''; display: block; width: 92px; height: 88px; margin: 0 auto 12px; background: url('./aset/kucing/jalan.png') center / contain no-repeat; }
+.has-cats .s-over-box[role="alert"]::before { background-image: url('./aset/kucing/kaget.png'); }
+/* Aksen capybara (permintaan Hilda). Nemenin kucing, nggak gantiin: kucing tetap di posisi lamanya.
+   Avatar jadi capybara finger heart, capybara ngintip di kanan kartu saldo (sebelah kucing), duduk di tombol Dompet baru,
+   makan popcorn di total Analisis, malu di judul Catat, love-love di daftar kategori, bingung waktu baca nota. */
+.av.av-capy { background: var(--acc); overflow: hidden; align-items: end; }
+.kcapy-av { width: 42px; height: auto; margin-bottom: -3px; }
+.peek-capy { left: auto; right: 22px; width: 54px; }
+.kcapy-peek { width: 54px; transform: translateY(100%); animation: cat-peek .7s .55s var(--ease) forwards; }
+.wal.wal-add { position: relative; }
+.kcapy-add { position: absolute; right: 14px; bottom: 6px; width: 30px; animation: cat-pop .5s .2s var(--ease) both; }
+.kcapy-pop { width: 56px; flex: none; animation: cat-pop .5s var(--ease) both; }
+.kcapy-kat { display: inline-block; vertical-align: -10px; width: 34px; margin-left: 6px; }
+.kcapy-h { display: inline-block; vertical-align: -5px; width: 32px; margin-left: 8px; }
+.sc-readrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; } .sc-capy { width: 72px; flex: none; animation: cat-pop .5s .2s var(--ease) both; }
+</style></head>
+<body>
+<main id="app"></main>
+<nav id="nav" aria-label="Menu utama"></nav>
+<script>/* Palet dompet terbatas per tema. Kunci (k) sama di 2 tema, jadi dompet ganti warna otomatis ikut tema. */
+window.PALETTES = {
+  lime: [
+    { k: 'dapur', name: 'Lime', bg: '#d3e07c', ink: '#1d1d1b' }, { k: 'jajan', name: 'Lilac', bg: '#bcb3e6', ink: '#1d1d1b' },
+    { k: 'pribadi', name: 'Arang', bg: '#262624', ink: '#ffffff' }, { k: 'lain', name: 'Abu', bg: '#dcdcd5', ink: '#1d1d1b' },
+    { k: 'sage', name: 'Sage', bg: '#b7d1a3', ink: '#1d1d1b' }, { k: 'langit', name: 'Langit', bg: '#a9d0e6', ink: '#1d1d1b' },
+    { k: 'persik', name: 'Persik', bg: '#f1c39f', ink: '#1d1d1b' }, { k: 'mawar', name: 'Mawar', bg: '#e9b6c8', ink: '#1d1d1b' },
+    { k: 'pasir', name: 'Pasir', bg: '#e5d49e', ink: '#1d1d1b' }, { k: 'mint', name: 'Mint', bg: '#a9dcc8', ink: '#1d1d1b' } ],
+  pink: [
+    { k: 'dapur', name: 'Pink', bg: '#f5a7c7', ink: '#2a1720' }, { k: 'jajan', name: 'Mauve', bg: '#d7b5e3', ink: '#2a1720' },
+    { k: 'pribadi', name: 'Berry', bg: '#3b1d2c', ink: '#ffffff' }, { k: 'lain', name: 'Blush', bg: '#efe0e5', ink: '#2a1720' },
+    { k: 'sage', name: 'Persik', bg: '#f6c4ad', ink: '#2a1720' }, { k: 'langit', name: 'Lilac', bg: '#c8c0ee', ink: '#2a1720' },
+    { k: 'persik', name: 'Koral', bg: '#f3aa9c', ink: '#2a1720' }, { k: 'mawar', name: 'Fuchsia', bg: '#eba3d9', ink: '#2a1720' },
+    { k: 'pasir', name: 'Krem', bg: '#f1dcc5', ink: '#2a1720' }, { k: 'mint', name: 'Mint', bg: '#b6e2d1', ink: '#2a1720' } ] };
+window.THEMES = [{ k: 'lime', name: 'Lime', dots: ['#d3e07c', '#bcb3e6'], meta: '#f6f6f2' }, { k: 'pink', name: 'Pink', dots: ['#f5a7c7', '#d7b5e3'], meta: '#fbf4f6' }];
+(function () {
+  const TK = 'kas-tema:' + (window.KAS_KEY || location.pathname.split('/').pop());
+  const q = new URLSearchParams(location.search).get('tema');
+  let cur = (q && window.PALETTES[q]) ? q : (localStorage.getItem(TK) || 'lime');
+  if (!window.PALETTES[cur]) cur = 'lime';
+  window.PALETTE = window.PALETTES[cur].slice();
+  const apply = k => { document.documentElement.dataset.theme = k; const t = THEMES.find(x => x.k === k); document.querySelector('meta[name="theme-color"]').content = t.meta; };
+  apply(cur);
+  window.currentTheme = () => cur;
+  window.toggleTheme = function (btn) {
+    const next = cur === 'lime' ? 'pink' : 'lime';
+    const run = () => { cur = next; apply(next); window.PALETTE.splice(0, window.PALETTE.length, ...window.PALETTES[next]); try { localStorage.setItem(TK, next); } catch (e) {}
+      window.DASH && window.DASH.render(); const b = document.getElementById('theme'); b && b.focus(); };
+    if (btn) { const r = btn.getBoundingClientRect(); document.documentElement.style.setProperty('--vx', (r.left + r.width / 2) + 'px'); document.documentElement.style.setProperty('--vy', (r.top + r.height / 2) + 'px'); }
+    if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(run); else run();
+    S.toast('Tema ' + THEMES.find(x => x.k === next).name + ' dipakai');
+  };
+})();</script>
+<script>window.CATS = { base: './aset/kucing/' }; /* aksen kucing hitam */
+window.CAPY = { base: './aset/capybara/', dim: {"bingung":[119,116],"cinta":[128,105],"duduk":[66,71],"hati":[105,97],"malu":[97,86],"popcorn":[88,94],"senyum":[95,88]} }; /* aksen capybara (permintaan Hilda) */</script>
+<script>window.VARIANT = 'b';</script>
+<script src="./shared.js"></script>
+<script src="./bahasa.js"></script> <!-- ganti bahasa: Indonesia / English / Sunda lemes -->
+<script src="./scan.js"></script> <!-- scan nota (demo), sebelum dashboard biar tombolnya ikut kerender -->
+<script src="./dashboard.js"></script>
+<script>if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));</script>
+</body></html>

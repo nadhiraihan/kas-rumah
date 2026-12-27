@@ -145,6 +145,7 @@
   }
   async function connect(raw) {
     const o = decode(raw); if (!o) throw Object.assign(new Error('kode'), { kind: 'kode' });
+    if (/\/dev$/.test(o.u)) throw Object.assign(new Error('dev'), { kind: 'dev' }); /* alamat tes Apps Script: cuma bisa dibuka pemilik yang login */
     const prev = cfg; cfg = { u: o.u, t: o.t };
     try { const r = await api({ action: 'ping' }); cfg.sheet = r.sheet; cfg.gemini = r.gemini; write(CK, cfg); }
     catch (e) { cfg = prev; throw e; }
@@ -210,7 +211,7 @@
         const ta = pw.querySelector('#set-kode'), er = pw.querySelector('.set-err');
         b.disabled = true; b.textContent = 'Lagi nyambung…'; er.hidden = true;
         try { const c = await connect(ta.value); S.toast(`Nyambung ke sheet ${c.sheet || ''}`.trim()); paintSettings(); }
-        catch (x) { b.disabled = false; b.textContent = 'Sambungkan'; er.textContent = x.kind === 'kode' ? 'Kodenya nggak valid. Salin ulang dari Apps Script.' : x.kind === 'token' ? 'Kodenya udah nggak berlaku. Jalankan linkSambung lagi.' : x.kind === 'jaringan' ? 'Nggak bisa ngehubungin sheet. Cek internet, atau pastiin Apps Script udah di-Deploy sebagai Web app (akses: Anyone).' : 'Gagal nyambung: ' + (x.message || x.kind); er.hidden = false; ta.focus(); }
+        catch (x) { b.disabled = false; b.textContent = 'Sambungkan'; er.textContent = x.kind === 'dev' ? 'Kode ini pakai alamat tes Apps Script (/dev), jadi HP nggak bisa masuk. Di Apps Script: Deploy → Manage deployments → salin URL Web app (/exec) → tempel di URL_WEB_APP → simpan → jalankan linkSambung lagi.' : x.kind === 'kode' ? 'Kodenya nggak valid. Salin ulang dari Apps Script.' : x.kind === 'token' ? 'Kodenya udah nggak berlaku. Jalankan linkSambung lagi.' : x.kind === 'jaringan' ? 'Nggak bisa ngehubungin sheet. Cek internet, atau pastiin Apps Script udah di-Deploy sebagai Web app (akses: Anyone).' : 'Gagal nyambung: ' + (x.message || x.kind); er.hidden = false; ta.focus(); }
         return;
       }
       if (b.hasAttribute('data-sync')) { b.disabled = true; b.textContent = 'Lagi nyamain…'; await pull(); S.toast(status().kind === 'ok' ? 'Udah sama dengan sheet' : status().text); paintSettings(); return; }
